@@ -15,7 +15,7 @@ import Data.List.Types (NonEmptyList)
 import Data.Map (Map)
 import Data.Map as Map
 import Data.Maybe (Maybe, fromJust)
-import Data.Newtype (class Newtype, un)
+import Data.Newtype (class Newtype, un, unwrap)
 import Data.Nullable (toNullable)
 import Data.Reflectable (reflectType)
 import Data.Semigroup.Foldable (intercalateMap)
@@ -35,7 +35,6 @@ import Record.Builder as Builder
 import Safe.Coerce (coerce)
 import Type.Proxy (Proxy(..))
 import Type.Row.Homogeneous (class Homogeneous)
-import Unsafe.Coerce (unsafeCoerce)
 import Yoga.JSON (unsafeStringify)
 import Yoga.JSON.Error (renderHumanError)
 
@@ -61,35 +60,38 @@ foreign import data SQLResult :: Type
 -- Converting PureScript Values to SQL Parameters
 -- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+-- | Any value as a parameter, as it is. The instances below say which values a database takes.
+foreign import unsafeSQLParameter :: forall a. a -> SQLParameter
+
 class ToSQLParam a where
   toSQLParam :: a -> SQLParameter
 
 instance ToSQLParam Int where
-  toSQLParam = unsafeCoerce
+  toSQLParam = unsafeSQLParameter
 
 else instance ToSQLParam String where
-  toSQLParam = unsafeCoerce
+  toSQLParam = unsafeSQLParameter
 
 else instance ToSQLParam Number where
-  toSQLParam = unsafeCoerce
+  toSQLParam = unsafeSQLParameter
 
 else instance ToSQLParam Boolean where
-  toSQLParam = unsafeCoerce
+  toSQLParam = unsafeSQLParameter
 
 else instance (ToSQLParam a) => ToSQLParam (Array a) where
-  toSQLParam = unsafeCoerce
+  toSQLParam = map toSQLParam >>> unsafeSQLParameter
 
 else instance (ToSQLParam a) => ToSQLParam (NonEmptyArray a) where
-  toSQLParam = unsafeCoerce
+  toSQLParam = map toSQLParam >>> unsafeSQLParameter
 
 else instance (ToSQLParam a) => ToSQLParam (Maybe a) where
-  toSQLParam = map toSQLParam >>> toNullable >>> unsafeCoerce
+  toSQLParam = map toSQLParam >>> toNullable >>> unsafeSQLParameter
 
 else instance (ToSQLParam b, Newtype a b) => ToSQLParam a where
-  toSQLParam = unsafeCoerce
+  toSQLParam = unwrap >>> toSQLParam
 
 else instance (Coercible a b, ToSQLParam b) => ToSQLParam b where
-  toSQLParam = unsafeCoerce
+  toSQLParam = unsafeSQLParameter
 
 -- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 -- Converting SQL Results to PureScript Values

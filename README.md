@@ -98,7 +98,7 @@ Instances provided for:
 - `Int`, `String`, `Number`, `Boolean`
 - `Array a`, `NonEmptyArray a`
 - `Maybe a`
-- Any `Newtype` wrapper
+- Any `Newtype` wrapper, as its inner value
 
 ### `SQLFromForeign`
 
@@ -152,6 +152,53 @@ searchQuery = SQL.sql $
 - Uses `$1`, `$2`, etc. for parameter placeholders
 - Parameters numbered automatically
 - Optimised for PostgreSQL's parameter format
+
+## On Go
+
+Queries build the same on Go, with [googoo](https://github.com/i-am-the-slime/iris-go-backend).
+The [Go package set](https://github.com/rowtype-yoga/purescript-go-package-sets) has it:
+
+```yaml
+package:
+  name: queries
+  dependencies:
+    - console
+    - effect
+    - prelude
+    - yoga-json
+    - yoga-sql-types
+workspace:
+  packageSet:
+    url: https://raw.githubusercontent.com/rowtype-yoga/purescript-go-package-sets/go-0.1.18-20261126.5/packages.json
+```
+
+```purescript
+module Main where
+
+import Prelude
+
+import Effect (Effect)
+import Effect.Console (log)
+import Yoga.JSON (unsafeStringify)
+import Yoga.SQL.PostgresTypes (SQLQuery, argsFor, int, sql, sqlQueryToString, str, (^))
+
+findUser :: SQLQuery (id :: Int, name :: String)
+findUser = sql $ "SELECT id, name FROM users WHERE id = " ^ int @"id" ^ " AND name = " ^ str @"name"
+
+main :: Effect Unit
+main = do
+  log (sqlQueryToString findUser)
+  log (unsafeStringify (argsFor findUser { name: "Ada", id: 7 }))
+```
+
+```
+$ googoo run
+SELECT id, name FROM users WHERE id = $2 AND name = $1
+["Ada",7]
+```
+
+Same output on JavaScript. To run the queries, [yoga-postgres](https://github.com/rowtype-yoga/purescript-yoga-postgres)
+works on Go too.
 
 ## Integration with Database Bindings
 
